@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Memo AI Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Voice Memo" />
+  <title>Voice Memo AI</title>
   <style>
     * {
       box-sizing: border-box;
@@ -21,7 +25,7 @@
       padding: 24px;
     }
 
-    /* iPhone frame ratio (390x844) */
+    /* Desktop mockup frame */
     .phone-frame {
       width: 390px;
       height: 844px;
@@ -40,11 +44,34 @@
       background: #ffffff;
     }
 
+    /* Fullscreen on mobile / iPhone */
+    @media (max-width: 480px) {
+      body {
+        padding: 0;
+        background: #f8f9fb;
+        min-height: 100dvh;
+      }
+
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+
+      .status-bar {
+        display: none;
+      }
+    }
+
     .hidden {
       display: none !important;
     }
 
-    /* Status bar */
+    /* Status bar (Desktop preview only) */
     .status-bar {
       height: 44px;
       padding: 14px 26px 0;
@@ -1528,7 +1555,6 @@
       showResultView();
     });
 
-    // Always return to list screen when clicking Cancel on the back card
     backCancelBtn.addEventListener("click", () => {
       pendingSample = null;
       hasUsedApp = true;
