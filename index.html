@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Memo AI Prototype</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* iPhone frame ratio (390x844) */
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      background: #f8f9fb;
+      border-radius: 44px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+      border: 8px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      transition: background 0.25s ease;
+    }
+
+    .phone-frame.is-recording {
+      background: #ffffff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 44px;
+      padding: 14px 26px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      flex-shrink: 0;
+    }
+
+    /* STAGE 1 & 2: Centered Capture View */
+    .capture-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 32px 44px;
+      text-align: center;
+      position: relative;
+    }
+
+    .onboarding-copy {
+      margin-bottom: 36px;
+    }
+
+    .empty-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+      color: #64748b;
+      line-height: 1.55;
+    }
+
+    .recording-meta {
+      margin-bottom: 28px;
+    }
+
+    .rec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2563eb;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .rec-timer {
+      font-size: 46px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+      letter-spacing: -0.03em;
+      margin-top: 14px;
+    }
+
+    .rec-btn-stack {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .main-rec-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: none;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 16px 36px rgba(239, 68, 68, 0.35);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .main-rec-btn:active {
+      transform: scale(0.95);
+    }
+
+    .main-rec-btn.recording {
+      width: 114px;
+      height: 114px;
+      background: #2563eb;
+      box-shadow: 0 18px 36px rgba(37, 99, 235, 0.34);
+    }
+
+    .main-rec-btn.recording::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 65%, rgba(255, 255, 255, 0) 100%);
+      animation: innerPulse 1.3s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes innerPulse {
+      0% { transform: scale(0.25); opacity: 0.95; }
+      75% { transform: scale(1.05); opacity: 0.25; }
+      100% { transform: scale(1.1); opacity: 0; }
+    }
+
+    .waveform {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .wave-bar {
+      width: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      animation: wave 0.9s ease-in-out infinite;
+    }
+
+    .wave-bar:nth-child(1) { height: 16px; animation-delay: 0.0s; }
+    .wave-bar:nth-child(2) { height: 32px; animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { height: 42px; animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { height: 24px; animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { height: 38px; animation-delay: 0.2s; }
+    .wave-bar:nth-child(6) { height: 20px; animation-delay: 0.35s; }
+    .wave-bar:nth-child(7) { height: 32px; animation-delay: 0.1s; }
+    .wave-bar:nth-child(8) { height: 18px; animation-delay: 0.25s; }
+
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .rec-outside-label {
+      margin-top: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #2563eb;
+      letter-spacing: -0.01em;
+    }
+
+    .capture-hint {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+
+    .error-banner {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 12px;
+      line-height: 1.45;
+      max-width: 310px;
+    }
+
+    .cancel-wrap {
+      position: absolute;
+      bottom: 42px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .cancel-btn {
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* STAGE 3: Analyzing Screen */
+    .analyzing-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0 36px 40px;
+      text-align: center;
+      background: #f8f9fb;
+    }
+
+    .spinner {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 4px solid #dbeafe;
+      border-top-color: #2563eb;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 24px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .analyzing-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .analyzing-desc {
+      font-size: 13.5px;
+      color: #64748b;
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    .analyzing-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 240px;
+    }
+
+    .step-chip {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .step-chip span:last-child {
+      color: #2563eb;
+      font-size: 11px;
+    }
+
+    /* STAGE 4: Centered Compact Flip Card Screen */
+    .complete-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 24px 28px;
+      background: #f8f9fb;
+      position: relative;
+    }
+
+    .flip-stage-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .flip-stage-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .flip-stage-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .flip-scene {
+      width: 100%;
+      max-width: 326px;
+      height: 390px;
+      perspective: 1100px;
+      position: relative;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.82s cubic-bezier(0.34, 1.38, 0.64, 1);
+    }
+
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-inner.tada-pop {
+      animation: tadaShine 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tadaShine {
+      0% { box-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+      45% { box-shadow: 0 18px 42px rgba(59, 130, 246, 0.28); }
+      100% { box-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      width: 100%;
+      height: 100%;
+    }
+
+    .flip-front {
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+    }
+
+    .front-check {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.18);
+      border: 2px solid #4ade80;
+      color: #4ade80;
+      font-size: 25px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .front-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .front-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .front-tap-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #93c5fd;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 6px 13px;
+      border-radius: 999px;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flip-back.hidden-face {
+      pointer-events: none;
+    }
+
+    .tada-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      animation: badgePop 0.45s ease;
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.75); opacity: 0.3; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .card-body-group {
+      margin-top: 8px;
+    }
+
+    .card-footer-actions {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-card-cancel {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-card-save {
+      flex: 2;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-card-save.text-save {
+      background: #0f172a;
+    }
+
+    .center-bottom-link {
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .link-to-list-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* STAGE 5: Result Cards List View */
+    .header {
+      padding: 14px 22px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #2563eb;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .reset-btn {
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 0 22px 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: #eef2f6;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .card-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .empty-list-box {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      border: 1px solid #f1f5f9;
+    }
+
+    .swipe-item {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #ef4444;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .swipe-delete-bg {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 96px;
+      background: #ef4444;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      border: 1px solid #f1f5f9;
+      transform: translateX(0);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .swipe-item.is-dragging .card {
+      transition: none;
+    }
+
+    .swipe-item.revealed .card {
+      transform: translateX(-84px);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.calendar {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .badge.text {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .new-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .saved-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .calendar-details {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.4;
+    }
+
+    .bottom-dock {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid #f1f5f9;
+      padding: 14px 20px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-rec-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.35);
+    }
+
+    .record-status {
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" id="phoneFrame">
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>5G · 100%</span>
+    </div>
+
+    <!-- STAGE 1 & 2: 0-Note & Active Recording -->
+    <div class="capture-stage" id="captureStage">
+      <div class="onboarding-copy" id="onboardingCopy">
+        <h1 class="empty-title">Create Your First Voice Note</h1>
+        <p class="empty-desc">AI turns your voice memos into<br />calendar events and clean text notes</p>
+      </div>
+
+      <div class="recording-meta hidden" id="recordingMeta">
+        <div class="rec-pill">
+          <span class="rec-dot"></span>
+          <span>RECORDING</span>
+        </div>
+        <div class="rec-timer" id="recTimer">00:01</div>
+      </div>
+
+      <div class="rec-btn-stack">
+        <button type="button" class="main-rec-btn" id="mainRecBtn">
+          <span id="mainRecText">REC</span>
+        </button>
+
+        <div class="waveform hidden" id="waveform">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+      </div>
+
+      <div class="rec-outside-label hidden" id="recOutsideLabel">Recording...</div>
+      <div class="capture-hint" id="captureHint">Tap the button to start recording</div>
+      <div class="error-banner hidden" id="captureErrorBanner"></div>
+
+      <div class="cancel-wrap hidden" id="cancelWrap">
+        <button type="button" class="cancel-btn" id="cancelRecBtn">Cancel</button>
+      </div>
+    </div>
+
+    <!-- STAGE 3: Analyzing Screen -->
+    <div class="analyzing-state hidden" id="analyzingState">
+      <div class="spinner"></div>
+      <h2 class="analyzing-title">Recording Complete · Analyzing</h2>
+      <p class="analyzing-desc">Sending audio to server proxy to detect<br />Calendar event vs. Text note</p>
+      <div class="analyzing-steps">
+        <div class="step-chip">
+          <span>Proxy + Schema</span>
+          <span>Calendar / Text</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 4: Centered Compact Flip Card -->
+    <div class="complete-state hidden" id="completeState">
+      <div class="flip-stage-header">
+        <div class="flip-stage-pill" id="flipPill">AI Analysis Complete</div>
+        <h2 class="flip-stage-title" id="flipHeaderTitle">Analysis Card</h2>
+      </div>
+
+      <div class="flip-scene">
+        <div class="flip-card-inner" id="flipCardInner">
+          <!-- FRONT -->
+          <div class="flip-face flip-front" id="flipFrontCard">
+            <div class="front-check">✓</div>
+            <h3 class="front-title">Analysis Complete</h3>
+            <p class="front-sub" id="completeDuration">
+              Duration 00:04<br />Check your extracted result
+            </p>
+            <div class="front-tap-hint">Tap card to flip</div>
+          </div>
+
+          <!-- BACK -->
+          <div class="flip-face flip-back hidden-face" id="flipBackFace">
+            <div>
+              <div class="card-top">
+                <span class="badge calendar" id="backBadge">CALENDAR · EVENT</span>
+                <span class="tada-badge" id="backActionHint">✨ Extracted</span>
+              </div>
+
+              <div class="card-body-group">
+                <h3 class="card-title" id="backTitle">Event Title</h3>
+                <p class="card-desc" id="backDesc">Event description</p>
+
+                <div class="calendar-details" id="backCalendarMeta">
+                  <div id="backCalDate">Date - 00/00/0000</div>
+                  <div id="backCalTime">Time - 00:00</div>
+                  <div id="backCalPlace">Location - TBD</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-footer-actions">
+              <button type="button" class="btn-card-cancel" id="backCancelBtn">Cancel</button>
+              <button type="button" class="btn-card-save" id="backPrimaryBtn">Add Event</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center-bottom-link">
+        <button type="button" class="link-to-list-btn" id="goToNotesBtn">View in Notes List</button>
+      </div>
+    </div>
+
+    <!-- STAGE 5: Result Cards List View -->
+    <div class="header hidden" id="mainHeader">
+      <div>
+        <div class="header-sub" id="voiceSource">Saved Notes (0) · 00:04</div>
+        <h1 class="header-title">AI Voice Notes</h1>
+      </div>
+      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="tabs hidden" id="tabsBar">
+      <button type="button" class="tab-btn active" data-filter="all" id="allTabBtn">All (0)</button>
+      <button type="button" class="tab-btn" data-filter="calendar">Calendar</button>
+      <button type="button" class="tab-btn" data-filter="text">Text</button>
+    </div>
+
+    <div class="card-list hidden" id="cardList"></div>
+
+    <div class="bottom-dock hidden" id="bottomDock">
+      <button type="button" class="dock-rec-btn" id="dockRecBtn">REC</button>
+      <div class="record-status">Tap or swipe left on a card to delete</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_NOTES_KEY = "voicememo_web_saved_notes_v1";
+    const STORAGE_USED_KEY = "voicememo_web_has_used_v1";
+    const ANALYZE_ENDPOINT = "/api/analyze";
+
+    function loadSavedNotes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_NOTES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(savedNotes));
+        if (hasUsedApp) {
+          localStorage.setItem(STORAGE_USED_KEY, "true");
+        } else {
+          localStorage.removeItem(STORAGE_USED_KEY);
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    let savedNotes = loadSavedNotes();
+    let hasUsedApp = localStorage.getItem(STORAGE_USED_KEY) === "true" || savedNotes.length > 0;
+
+    let isRecording = false;
+    let pendingSample = null;
+    let pendingDuration = "00:04";
+    let activeFilter = "all";
+    let seconds = 1;
+    let timerInterval = null;
+    let autoFlipTimer = null;
+
+    // MediaRecorder state
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordedMimeType = "audio/webm";
+
+    const phoneFrame = document.getElementById("phoneFrame");
+    const captureStage = document.getElementById("captureStage");
+    const onboardingCopy = document.getElementById("onboardingCopy");
+    const recordingMeta = document.getElementById("recordingMeta");
+    const waveform = document.getElementById("waveform");
+    const mainRecBtn = document.getElementById("mainRecBtn");
+    const mainRecText = document.getElementById("mainRecText");
+    const recOutsideLabel = document.getElementById("recOutsideLabel");
+    const captureHint = document.getElementById("captureHint");
+    const captureErrorBanner = document.getElementById("captureErrorBanner");
+    const cancelWrap = document.getElementById("cancelWrap");
+    const recTimer = document.getElementById("recTimer");
+
+    const analyzingState = document.getElementById("analyzingState");
+    const completeState = document.getElementById("completeState");
+    const flipCardInner = document.getElementById("flipCardInner");
+    const flipBackFace = document.getElementById("flipBackFace");
+    const flipPill = document.getElementById("flipPill");
+    const flipHeaderTitle = document.getElementById("flipHeaderTitle");
+
+    const backBadge = document.getElementById("backBadge");
+    const backActionHint = document.getElementById("backActionHint");
+    const backTitle = document.getElementById("backTitle");
+    const backDesc = document.getElementById("backDesc");
+    const backCalendarMeta = document.getElementById("backCalendarMeta");
+    const backCalDate = document.getElementById("backCalDate");
+    const backCalTime = document.getElementById("backCalTime");
+    const backCalPlace = document.getElementById("backCalPlace");
+    const backCancelBtn = document.getElementById("backCancelBtn");
+    const backPrimaryBtn = document.getElementById("backPrimaryBtn");
+
+    const mainHeader = document.getElementById("mainHeader");
+    const tabsBar = document.getElementById("tabsBar");
+    const cardList = document.getElementById("cardList");
+    const bottomDock = document.getElementById("bottomDock");
+    const voiceSource = document.getElementById("voiceSource");
+    const allTabBtn = document.getElementById("allTabBtn");
+
+    function showCaptureError(msg) {
+      captureErrorBanner.textContent = msg;
+      captureErrorBanner.classList.remove("hidden");
+    }
+
+    function clearCaptureError() {
+      captureErrorBanner.textContent = "";
+      captureErrorBanner.classList.add("hidden");
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function getTodayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    }
+
+    function isAddedToday(item) {
+      return item.createdDateKey === getTodayKey();
+    }
+
+    function formatGoogleCalDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const mm = String(dateObj.getMinutes()).padStart(2, "0");
+      return `${y}${m}${d}T${hh}${mm}00`;
+    }
+
+    function parseEventDateTime(item) {
+      const start = new Date();
+      start.setDate(start.getDate() + 1);
+      start.setHours(14, 0, 0, 0);
+
+      if (item.dateText) {
+        const parts = item.dateText.split("/").map((n) => parseInt(n, 10));
+        if (parts.length === 3 && !parts.some(Number.isNaN)) {
+          const [mm, dd, yyyy] = parts;
+          start.setFullYear(yyyy, mm - 1, dd);
+        }
+      }
+
+      if (item.timeText) {
+        const tParts = item.timeText.split(":").map((n) => parseInt(n, 10));
+        if (tParts.length >= 2 && !tParts.some(Number.isNaN)) {
+          start.setHours(tParts[0], tParts[1], 0, 0);
+        }
+      }
+
+      const end = new Date(start.getTime() + 60 * 60000);
+      return { start, end };
+    }
+
+    function buildGoogleCalendarUrl(item) {
+      const { start, end } = parseEventDateTime(item);
+      const datesParam = `${formatGoogleCalDate(start)}/${formatGoogleCalDate(end)}`;
+      const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: item.title,
+        dates: datesParam,
+        details: item.desc,
+        location: item.placeText || ""
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function hideAllViews() {
+      clearTimeout(autoFlipTimer);
+      phoneFrame.classList.remove("is-recording");
+      captureStage.classList.add("hidden");
+      analyzingState.classList.add("hidden");
+      completeState.classList.add("hidden");
+      mainHeader.classList.add("hidden");
+      tabsBar.classList.add("hidden");
+      cardList.classList.add("hidden");
+      bottomDock.classList.add("hidden");
+    }
+
+    function showEmptyView(clearHistory = false) {
+      clearInterval(timerInterval);
+      if (clearHistory) {
+        savedNotes = [];
+        hasUsedApp = false;
+        persistState();
+      }
+      isRecording = false;
+      pendingSample = null;
+      clearCaptureError();
+
+      hideAllViews();
+      captureStage.classList.remove("hidden");
+      onboardingCopy.classList.remove("hidden");
+      recordingMeta.classList.add("hidden");
+      waveform.classList.add("hidden");
+      recOutsideLabel.classList.add("hidden");
+      cancelWrap.classList.add("hidden");
+
+      mainRecBtn.classList.remove("recording");
+      mainRecText.textContent = "REC";
+      captureHint.textContent = "Tap the button to start recording";
+    }
+
+    async function startMicrophoneRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Microphone API is not supported in this browser or context.");
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = [];
+
+      const candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4"
+      ];
+      recordedMimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+
+      mediaRecorder = recordedMimeType
+        ? new MediaRecorder(stream, { mimeType: recordedMimeType })
+        : new MediaRecorder(stream);
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.start();
+    }
+
+    function stopMicrophoneRecording() {
+      return new Promise((resolve, reject) => {
+        if (!mediaRecorder) {
+          reject(new Error("No active MediaRecorder session."));
+          return;
+        }
+
+        mediaRecorder.onstop = () => {
+          const mime = mediaRecorder.mimeType || recordedMimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mime });
+          mediaRecorder.stream.getTracks().forEach((track) => track.stop());
+          mediaRecorder = null;
+          resolve({
+            blob,
+            cleanMimeType: mime.split(";")[0] || "audio/webm"
+          });
+        };
+
+        mediaRecorder.stop();
+      });
+    }
+
+    function abortMicrophoneRecording() {
+      if (mediaRecorder) {
+        try {
+          mediaRecorder.stream.getTracks().forEach((track) => track.stop());
+          if (mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        } catch (e) {
+          // Ignore stop errors on cancel
+        }
+        mediaRecorder = null;
+      }
+      audioChunks = [];
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || "");
+          const base64 = result.split(",")[1];
+          if (!base64) {
+            reject(new Error("Failed to encode recorded audio."));
+            return;
+          }
+          resolve(base64);
+        };
+        reader.onerror = () => reject(new Error("Failed to read recorded audio blob."));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function analyzeViaProxy(blob, mimeType) {
+      const audioBase64 = await blobToBase64(blob);
+      const nowIso = new Date().toISOString();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+      const res = await fetch(ANALYZE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audioBase64,
+          mimeType,
+          nowIso,
+          tz
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Proxy error (${res.status})`);
+      }
+
+      return {
+        type: data.type === "calendar" ? "calendar" : "text",
+        title: data.title || "Voice Memo",
+        desc: data.desc || "",
+        dateText: data.dateText || "00/00/0000",
+        timeText: data.timeText || "00:00",
+        placeText: data.placeText || "TBD"
+      };
+    }
+
+    async function enterRecordingMode() {
+      clearCaptureError();
+      try {
+        await startMicrophoneRecording();
+      } catch (err) {
+        showCaptureError(err.message || "Could not access microphone.");
+        return;
+      }
+
+      isRecording = true;
+      seconds = 1;
+      recTimer.textContent = formatTime(seconds);
+
+      hideAllViews();
+      phoneFrame.classList.add("is-recording");
+      captureStage.classList.remove("hidden");
+      onboardingCopy.classList.add("hidden");
+      recordingMeta.classList.remove("hidden");
+      waveform.classList.remove("hidden");
+      recOutsideLabel.classList.remove("hidden");
+      cancelWrap.classList.remove("hidden");
+
+      mainRecBtn.classList.add("recording");
+      mainRecText.textContent = "";
+      captureHint.textContent = "Tap the circle again to stop and analyze";
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds += 1;
+        recTimer.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function renderSingleBackCard(sample) {
+      backTitle.textContent = sample.title;
+      backDesc.textContent = sample.desc;
+
+      if (sample.type === "calendar") {
+        backBadge.className = "badge calendar";
+        backBadge.textContent = "CALENDAR · EVENT";
+        backActionHint.textContent = "✨ Event Ready";
+        backCalendarMeta.classList.remove("hidden");
+        backCalDate.textContent = `Date - ${sample.dateText || "00/00/0000"}`;
+        backCalTime.textContent = `Time - ${sample.timeText || "00:00"}`;
+        backCalPlace.textContent = `Location - ${sample.placeText || "TBD"}`;
+        backPrimaryBtn.textContent = "Add Event";
+        backPrimaryBtn.classList.remove("text-save");
+      } else {
+        backBadge.className = "badge text";
+        backBadge.textContent = "TEXT · NOTE";
+        backActionHint.textContent = "✨ Summarized";
+        backCalendarMeta.classList.add("hidden");
+        backPrimaryBtn.textContent = "Save Text";
+        backPrimaryBtn.classList.add("text-save");
+      }
+    }
+
+    function resetFlipCardState(sample) {
+      flipCardInner.classList.remove("is-flipped", "tada-pop");
+      flipBackFace.classList.add("hidden-face");
+      flipPill.textContent = "AI Analysis Complete";
+      flipHeaderTitle.textContent = "Analysis Card";
+      renderSingleBackCard(sample);
+    }
+
+    function flipToSavedContent() {
+      clearTimeout(autoFlipTimer);
+      flipCardInner.classList.add("is-flipped");
+      flipBackFace.classList.remove("hidden-face");
+      flipPill.textContent = pendingSample && pendingSample.type === "calendar" ? "Event Detected" : "Text Detected";
+      flipHeaderTitle.textContent = "Review Extracted Note";
+
+      setTimeout(() => {
+        flipCardInner.classList.remove("tada-pop");
+        void flipCardInner.offsetWidth;
+        flipCardInner.classList.add("tada-pop");
+      }, 360);
+    }
+
+    async function completeRecordingToAnalyze() {
+      clearInterval(timerInterval);
+      isRecording = false;
+      pendingDuration = formatTime(seconds);
+
+      let recorded;
+      try {
+        recorded = await stopMicrophoneRecording();
+      } catch (err) {
+        if (hasUsedApp || savedNotes.length > 0) {
+          showResultView();
+        } else {
+          showEmptyView(false);
+        }
+        showCaptureError(err.message || "Recording failed.");
+        return;
+      }
+
+      hideAllViews();
+      analyzingState.classList.remove("hidden");
+
+      try {
+        const extracted = await analyzeViaProxy(recorded.blob, recorded.cleanMimeType);
+        pendingSample = extracted;
+
+        const detectedLabel = pendingSample.type === "calendar"
+          ? "1 calendar event extracted"
+          : "1 text summary extracted";
+        document.getElementById("completeDuration").innerHTML =
+          `Duration ${pendingDuration}<br />${detectedLabel}`;
+
+        hideAllViews();
+        resetFlipCardState(pendingSample);
+        completeState.classList.remove("hidden");
+
+        autoFlipTimer = setTimeout(() => {
+          flipToSavedContent();
+        }, 900);
+      } catch (err) {
+        if (hasUsedApp || savedNotes.length > 0) {
+          showResultView();
+        } else {
+          showEmptyView(false);
+        }
+        showCaptureError(err.message || "Failed to analyze voice memo.");
+      }
+    }
+
+    function cancelRecording() {
+      clearInterval(timerInterval);
+      isRecording = false;
+      abortMicrophoneRecording();
+      if (hasUsedApp || savedNotes.length > 0) {
+        showResultView();
+      } else {
+        showEmptyView(false);
+      }
+    }
+
+    function deleteNoteById(noteId) {
+      savedNotes = savedNotes.filter((n) => n.id !== noteId);
+      persistState();
+      voiceSource.textContent = `Saved Notes (${savedNotes.length}) · ${pendingDuration}`;
+      allTabBtn.textContent = `All (${savedNotes.length})`;
+      renderSavedList(activeFilter);
+    }
+
+    function attachSwipeAndTapDelete(wrapperEl, cardEl, noteId) {
+      let startX = 0;
+      let currentX = 0;
+      let isPointerDown = false;
+      let moved = false;
+
+      const onPointerDown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        isPointerDown = true;
+        moved = false;
+        startX = e.clientX;
+        currentX = 0;
+        wrapperEl.classList.add("is-dragging");
+        cardEl.setPointerCapture(e.pointerId);
+      };
+
+      const onPointerMove = (e) => {
+        if (!isPointerDown) return;
+        const deltaX = e.clientX - startX;
+        if (Math.abs(deltaX) > 6) moved = true;
+        const baseOffset = wrapperEl.classList.contains("revealed") ? -84 : 0;
+        currentX = Math.max(-120, Math.min(0, baseOffset + deltaX));
+        cardEl.style.transform = `translateX(${currentX}px)`;
+      };
+
+      const onPointerUp = (e) => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        wrapperEl.classList.remove("is-dragging");
+        if (cardEl.hasPointerCapture(e.pointerId)) {
+          cardEl.releasePointerCapture(e.pointerId);
+        }
+
+        if (!moved) {
+          if (wrapperEl.classList.contains("revealed")) {
+            cardEl.style.transform = "translateX(-100%)";
+            setTimeout(() => deleteNoteById(noteId), 160);
+          } else {
+            document.querySelectorAll(".swipe-item.revealed").forEach((other) => {
+              if (other !== wrapperEl) {
+                other.classList.remove("revealed");
+                const otherCard = other.querySelector(".card");
+                if (otherCard) otherCard.style.transform = "";
+              }
+            });
+            wrapperEl.classList.add("revealed");
+            cardEl.style.transform = "translateX(-84px)";
+          }
+          return;
+        }
+
+        if (currentX <= -95) {
+          cardEl.style.transform = "translateX(-100%)";
+          setTimeout(() => deleteNoteById(noteId), 160);
+        } else if (currentX <= -36) {
+          wrapperEl.classList.add("revealed");
+          cardEl.style.transform = "translateX(-84px)";
+        } else {
+          wrapperEl.classList.remove("revealed");
+          cardEl.style.transform = "translateX(0px)";
+        }
+      };
+
+      cardEl.addEventListener("pointerdown", onPointerDown);
+      cardEl.addEventListener("pointermove", onPointerMove);
+      cardEl.addEventListener("pointerup", onPointerUp);
+      cardEl.addEventListener("pointercancel", onPointerUp);
+    }
+
+    function renderSavedList(filter = activeFilter) {
+      activeFilter = filter;
+      cardList.innerHTML = "";
+      const filtered = savedNotes.filter((item) => activeFilter === "all" || item.type === activeFilter);
+
+      if (filtered.length === 0) {
+        const emptyBox = document.createElement("div");
+        emptyBox.className = "empty-list-box";
+        emptyBox.textContent = "No notes to show. Tap REC below to record a new memo.";
+        cardList.appendChild(emptyBox);
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const statusBadgeHtml = isAddedToday(item)
+          ? `<span class="new-badge">New</span>`
+          : `<span class="saved-label">Saved</span>`;
+
+        const swipeItem = document.createElement("div");
+        swipeItem.className = "swipe-item";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "swipe-delete-bg";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteNoteById(item.id);
+        });
+
+        const cardEl = document.createElement("div");
+        cardEl.className = "card";
+        cardEl.dataset.type = item.type;
+
+        if (item.type === "calendar") {
+          cardEl.innerHTML = `
+            <div class="card-top">
+              <span class="badge calendar">CALENDAR · EVENT</span>
+              ${statusBadgeHtml}
+            </div>
+            <h2 class="card-title">${item.title}</h2>
+            <p class="card-desc">${item.desc}</p>
+            <div class="calendar-details">
+              <div>Date - ${item.dateText || "00/00/0000"}</div>
+              <div>Time - ${item.timeText || "00:00"}</div>
+              <div>Location - ${item.placeText || "TBD"}</div>
+            </div>
+          `;
+        } else {
+          cardEl.innerHTML = `
+            <div class="card-top">
+              <span class="badge text">TEXT · SUMMARY</span>
+              ${statusBadgeHtml}
+            </div>
+            <h2 class="card-title">${item.title}</h2>
+            <p class="card-desc">${item.desc}</p>
+          `;
+        }
+
+        swipeItem.appendChild(deleteBtn);
+        swipeItem.appendChild(cardEl);
+        cardList.appendChild(swipeItem);
+
+        attachSwipeAndTapDelete(swipeItem, cardEl, item.id);
+      });
+    }
+
+    function showResultView() {
+      hideAllViews();
+      activeFilter = "all";
+      voiceSource.textContent = `Saved Notes (${savedNotes.length}) · ${pendingDuration}`;
+      allTabBtn.textContent = `All (${savedNotes.length})`;
+
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      allTabBtn.classList.add("active");
+      renderSavedList("all");
+
+      mainHeader.classList.remove("hidden");
+      tabsBar.classList.remove("hidden");
+      cardList.classList.remove("hidden");
+      bottomDock.classList.remove("hidden");
+    }
+
+    document.getElementById("flipFrontCard").addEventListener("click", flipToSavedContent);
+
+    backPrimaryBtn.addEventListener("click", () => {
+      if (!pendingSample) return;
+
+      if (pendingSample.type === "calendar") {
+        const gcalUrl = buildGoogleCalendarUrl(pendingSample);
+        window.open(gcalUrl, "_blank", "noopener,noreferrer");
+      }
+
+      savedNotes.unshift({
+        ...pendingSample,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        createdDateKey: getTodayKey()
+      });
+      hasUsedApp = true;
+      persistState();
+      pendingSample = null;
+      showResultView();
+    });
+
+    // Always return to list screen when clicking Cancel on the back card
+    backCancelBtn.addEventListener("click", () => {
+      pendingSample = null;
+      hasUsedApp = true;
+      persistState();
+      showResultView();
+    });
+
+    document.getElementById("goToNotesBtn").addEventListener("click", () => {
+      pendingSample = null;
+      hasUsedApp = true;
+      persistState();
+      showResultView();
+    });
+
+    mainRecBtn.addEventListener("click", () => {
+      if (!isRecording) {
+        enterRecordingMode();
+      } else {
+        completeRecordingToAnalyze();
+      }
+    });
+
+    document.getElementById("dockRecBtn").addEventListener("click", enterRecordingMode);
+    document.getElementById("cancelRecBtn").addEventListener("click", cancelRecording);
+    document.getElementById("resetBtn").addEventListener("click", () => showEmptyView(true));
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderSavedList(btn.dataset.filter);
+      });
+    });
+
+    if (hasUsedApp || savedNotes.length > 0) {
+      showResultView();
+    } else {
+      showEmptyView(false);
+    }
+  </script>
+</body>
+</html>
