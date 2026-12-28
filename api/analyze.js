@@ -1,3 +1,17 @@
+const MAX_BASE64_CHARS = 8_000_000;
+
+function extractJsonObject(rawText) {
+  if (!rawText || typeof rawText !== "string") return null;
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    return null;
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -21,14 +35,20 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "audioBase64 is required" });
     }
 
+    if (typeof audioBase64 !== "string" || audioBase64.length > MAX_BASE64_CHARS) {
+      return res.status(413).json({ error: "Audio payload too large" });
+    }
+
     const safeCategories = Array.isArray(categories) && categories.length > 0
       ? categories.map((c) => String(c).trim()).filter(Boolean).slice(0, 20)
       : ["Idea"];
 
-    const models = ["gemini-2.5-flash"];
+    const models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+
     const promptText = [
       `Listen to this voice memo. Current reference timestamp is ${nowIso || new Date().toISOString()} (${tz}).`,
       `Classify the memo into EXACTLY ONE of these user-defined categories: ${safeCategories.join(", ")}.`,
+      "Do not invent a new category outside that list unless none fit at all.",
       "Extract a concise title and a clear desc in the speaker's language.",
       "If a specific date, time, or location is explicitly mentioned, populate dateText (MM/DD/YYYY), timeText (HH:MM 24h), and placeText; otherwise leave them empty."
     ].join("\n");
@@ -76,26 +96,35 @@ module.exports = async function handler(req, res) {
         if (!rawJson) {
           return res.status(502).json({ error: "Empty structured response from Gemini" });
         }
-        const cleaned = rawJson.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
-        const parsed = JSON.parse(cleaned);
+
+        const parsed = extractJsonObject(rawJson);
+        if (!parsed) {
+          return res.status(502).json({ error: "Invalid JSON from Gemini" });
+        }
+
         const matched = safeCategories.find(
           (c) => c.toLowerCase() === String(parsed.category || "").toLowerCase()
         );
+
         return res.status(200).json({
-          ...parsed,
+          title: String(parsed.title || "Voice Memo"),
+          desc: String(parsed.desc || ""),
+          dateText: String(parsed.dateText || ""),
+          timeText: String(parsed.timeText || ""),
+          placeText: String(parsed.placeText || ""),
           category: matched || safeCategories[0]
         });
       }
 
       lastStatus = upstream.status;
       lastErrorText = await upstream.text();
-      if (upstream.status !== 503 && upstream.status !== 429 && upstream.status < 500) {
+      if (upstream.status !== 404 && upstream.status !== 429 && upstream.status < 500) {
         break;
       }
     }
 
     return res.status(lastStatus).json({
-      error: `Upstream Gemini error (${lastStatus}): ${lastErrorText.slice(0, 160)}`
+      error: `Upstream Gemini error (${lastStatus}): ${lastErrorText.slice(0, 240)}`
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Internal server error" });
