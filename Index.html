@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Memo AI Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Voice Memo" />
+  <title>Voice Memo AI</title>
   <style>
     * {
       box-sizing: border-box;
@@ -21,7 +25,7 @@
       padding: 24px;
     }
 
-    /* iPhone frame ratio (390x844) */
+    /* Desktop mockup frame */
     .phone-frame {
       width: 390px;
       height: 844px;
@@ -33,6 +37,7 @@
       flex-direction: column;
       overflow: hidden;
       position: relative;
+      padding-top: 28px;
       transition: background 0.25s ease;
     }
 
@@ -40,21 +45,27 @@
       background: #ffffff;
     }
 
-    .hidden {
-      display: none !important;
+    /* Fullscreen on mobile / iPhone */
+    @media (max-width: 600px) {
+      body {
+        padding: 0;
+        background: #f8f9fb;
+        min-height: 100dvh;
+      }
+
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        padding-top: calc(env(safe-area-inset-top) + 12px);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
     }
 
-    /* Status bar */
-    .status-bar {
-      height: 44px;
-      padding: 14px 26px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: #0f172a;
-      flex-shrink: 0;
+    .hidden {
+      display: none !important;
     }
 
     /* STAGE 1 & 2: Centered Capture View */
@@ -74,7 +85,7 @@
     }
 
     .empty-title {
-      font-size: 22px;
+      font-size: 26px;
       font-weight: 700;
       color: #0f172a;
       letter-spacing: -0.02em;
@@ -221,13 +232,6 @@
       letter-spacing: -0.01em;
     }
 
-    .capture-hint {
-      margin-top: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: #94a3b8;
-    }
-
     .error-banner {
       margin-top: 14px;
       padding: 10px 12px;
@@ -364,7 +368,7 @@
     .flip-scene {
       width: 100%;
       max-width: 326px;
-      height: 390px;
+      height: 410px;
       perspective: 1100px;
       position: relative;
     }
@@ -491,6 +495,26 @@
       margin-top: 8px;
     }
 
+    .category-picker-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .category-select {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
     .card-footer-actions {
       margin-top: 14px;
       padding-top: 12px;
@@ -516,15 +540,15 @@
       padding: 11px 14px;
       border-radius: 13px;
       border: none;
-      background: #2563eb;
+      background: #0f172a;
       color: #ffffff;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .btn-card-save.text-save {
-      background: #0f172a;
+    .btn-card-save.has-schedule {
+      background: #2563eb;
     }
 
     .center-bottom-link {
@@ -545,10 +569,11 @@
 
     /* STAGE 5: Result Cards List View */
     .header {
-      padding: 14px 22px 10px;
+      padding: 16px 22px 12px;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
+      gap: 10px;
     }
 
     .header-sub {
@@ -566,21 +591,38 @@
       letter-spacing: -0.02em;
     }
 
-    .reset-btn {
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-action-btn {
       border: none;
       background: #e2e8f0;
-      color: #475569;
+      color: #334155;
       font-size: 11px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 999px;
       cursor: pointer;
+    }
+
+    .pill-action-btn.primary {
+      background: #dbeafe;
+      color: #1d4ed8;
     }
 
     .tabs {
       display: flex;
       gap: 8px;
       padding: 0 22px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .tab-btn {
@@ -593,6 +635,8 @@
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .tab-btn.active {
@@ -620,6 +664,7 @@
       text-align: center;
       color: #64748b;
       font-size: 13px;
+      line-height: 1.6;
       border: 1px solid #f1f5f9;
     }
 
@@ -672,6 +717,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 10px;
     }
 
@@ -681,16 +727,7 @@
       padding: 4px 10px;
       border-radius: 999px;
       letter-spacing: 0.03em;
-    }
-
-    .badge.calendar {
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-
-    .badge.text {
-      background: #ede9fe;
-      color: #5b21b6;
+      white-space: nowrap;
     }
 
     .new-badge {
@@ -738,6 +775,36 @@
       line-height: 1.4;
     }
 
+    .card-actions-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-cat-select {
+      padding: 5px 9px;
+      border-radius: 9px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .gcal-link-btn {
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
     .bottom-dock {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
@@ -768,21 +835,117 @@
       font-weight: 500;
       color: #64748b;
     }
+
+    /* Keyword Manager Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 340px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .modal-desc {
+      font-size: 12.5px;
+      color: #64748b;
+      margin-bottom: 14px;
+    }
+
+    .keyword-add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .keyword-input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    .keyword-add-btn {
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 0 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .keyword-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .keyword-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .keyword-remove-btn {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .modal-close-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="phone-frame" id="phoneFrame">
-    <!-- Status bar -->
-    <div class="status-bar">
-      <span>9:41</span>
-      <span>5G · 100%</span>
-    </div>
-
     <!-- STAGE 1 & 2: 0-Note & Active Recording -->
     <div class="capture-stage" id="captureStage">
       <div class="onboarding-copy" id="onboardingCopy">
-        <h1 class="empty-title">Create Your First Voice Note</h1>
-        <p class="empty-desc">AI turns your voice memos into<br />calendar events and clean text notes</p>
+        <h1 class="empty-title">My first Voice Note</h1>
+        <p class="empty-desc">Tap the button to start recording</p>
       </div>
 
       <div class="recording-meta hidden" id="recordingMeta">
@@ -811,7 +974,6 @@
       </div>
 
       <div class="rec-outside-label hidden" id="recOutsideLabel">Recording...</div>
-      <div class="capture-hint" id="captureHint">Tap the button to start recording</div>
       <div class="error-banner hidden" id="captureErrorBanner"></div>
 
       <div class="cancel-wrap hidden" id="cancelWrap">
@@ -823,11 +985,11 @@
     <div class="analyzing-state hidden" id="analyzingState">
       <div class="spinner"></div>
       <h2 class="analyzing-title">Recording Complete · Analyzing</h2>
-      <p class="analyzing-desc">Sending audio to server proxy to detect<br />Calendar event vs. Text note</p>
+      <p class="analyzing-desc">Sending audio to server proxy to classify<br />using your custom keywords</p>
       <div class="analyzing-steps">
         <div class="step-chip">
-          <span>Proxy + Schema</span>
-          <span>Calendar / Text</span>
+          <span>Proxy + Keywords</span>
+          <span>Dynamic Tag</span>
         </div>
       </div>
     </div>
@@ -855,25 +1017,30 @@
           <div class="flip-face flip-back hidden-face" id="flipBackFace">
             <div>
               <div class="card-top">
-                <span class="badge calendar" id="backBadge">CALENDAR · EVENT</span>
+                <span class="badge" id="backBadge">KEYWORD</span>
                 <span class="tada-badge" id="backActionHint">✨ Extracted</span>
               </div>
 
               <div class="card-body-group">
-                <h3 class="card-title" id="backTitle">Event Title</h3>
-                <p class="card-desc" id="backDesc">Event description</p>
+                <h3 class="card-title" id="backTitle">Note Title</h3>
+                <p class="card-desc" id="backDesc">Note description</p>
 
-                <div class="calendar-details" id="backCalendarMeta">
-                  <div id="backCalDate">Date - 00/00/0000</div>
-                  <div id="backCalTime">Time - 00:00</div>
-                  <div id="backCalPlace">Location - TBD</div>
+                <div class="calendar-details hidden" id="backCalendarMeta">
+                  <div id="backCalDate"></div>
+                  <div id="backCalTime"></div>
+                  <div id="backCalPlace"></div>
+                </div>
+
+                <div class="category-picker-row">
+                  <label for="backCategorySelect">Keyword</label>
+                  <select class="category-select" id="backCategorySelect"></select>
                 </div>
               </div>
             </div>
 
             <div class="card-footer-actions">
               <button type="button" class="btn-card-cancel" id="backCancelBtn">Cancel</button>
-              <button type="button" class="btn-card-save" id="backPrimaryBtn">Add Event</button>
+              <button type="button" class="btn-card-save" id="backPrimaryBtn">Save Note</button>
             </div>
           </div>
         </div>
@@ -890,14 +1057,13 @@
         <div class="header-sub" id="voiceSource">Saved Notes (0) · 00:04</div>
         <h1 class="header-title">AI Voice Notes</h1>
       </div>
-      <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+      <div class="header-actions">
+        <button type="button" class="pill-action-btn primary" id="openKeywordsBtn">+ Keywords</button>
+        <button type="button" class="pill-action-btn" id="resetBtn">Reset</button>
+      </div>
     </div>
 
-    <div class="tabs hidden" id="tabsBar">
-      <button type="button" class="tab-btn active" data-filter="all" id="allTabBtn">All (0)</button>
-      <button type="button" class="tab-btn" data-filter="calendar">Calendar</button>
-      <button type="button" class="tab-btn" data-filter="text">Text</button>
-    </div>
+    <div class="tabs hidden" id="tabsBar"></div>
 
     <div class="card-list hidden" id="cardList"></div>
 
@@ -907,19 +1073,129 @@
     </div>
   </div>
 
+  <!-- Keyword Manager Modal -->
+  <div class="modal-backdrop hidden" id="keywordModal" role="dialog" aria-modal="true" aria-labelledby="keywordModalTitle">
+    <div class="modal-box">
+      <h2 class="modal-title" id="keywordModalTitle">Classification Keywords</h2>
+      <p class="modal-desc">AI will pick one of these keywords for each voice memo.</p>
+
+      <form class="keyword-add-form" id="keywordAddForm">
+        <input
+          type="text"
+          class="keyword-input"
+          id="keywordInput"
+          maxlength="24"
+          placeholder="e.g. Shoot, Client, MBA"
+          required
+        />
+        <button type="submit" class="keyword-add-btn">Add</button>
+      </form>
+
+      <div class="keyword-chips" id="keywordChips"></div>
+
+      <button type="button" class="modal-close-btn" id="closeKeywordModalBtn">Done</button>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_NOTES_KEY = "voicememo_web_saved_notes_v1";
+    const STORAGE_NOTES_KEY = "voicememo_web_saved_notes_v2";
+    const LEGACY_NOTES_KEY = "voicememo_web_saved_notes_v1";
+    const STORAGE_CATEGORIES_KEY = "voicememo_web_categories_v1";
     const STORAGE_USED_KEY = "voicememo_web_has_used_v1";
     const ANALYZE_ENDPOINT = "/api/analyze";
+
+    const DEFAULT_CATEGORIES = ["Shoot", "Client", "MBA", "Idea", "Personal"];
+
+    const BADGE_PALETTE = [
+      { bg: "#e0f2fe", color: "#0369a1" },
+      { bg: "#ede9fe", color: "#5b21b6" },
+      { bg: "#ffedd5", color: "#c2410c" },
+      { bg: "#dcfce7", color: "#15803d" },
+      { bg: "#fce7f3", color: "#be185d" },
+      { bg: "#fef3c7", color: "#b45309" }
+    ];
+
+    function getCategoryPalette(label) {
+      const str = String(label || "General");
+      let hash = 0;
+      for (let i = 0; i < str.length; i += 1) {
+        hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+      }
+      return BADGE_PALETTE[hash % BADGE_PALETTE.length];
+    }
+
+    function applyBadgeStyle(el, label) {
+      const palette = getCategoryPalette(label);
+      el.style.background = palette.bg;
+      el.style.color = palette.color;
+      el.textContent = label;
+    }
+
+    function loadCategories() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CATEGORIES_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((c) => String(c).trim()).filter(Boolean);
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      return [...DEFAULT_CATEGORIES];
+    }
+
+    let categories = loadCategories();
+
+    function saveCategories(nextList) {
+      const cleaned = Array.from(
+        new Set(nextList.map((c) => String(c).trim()).filter(Boolean))
+      ).slice(0, 20);
+      categories = cleaned.length > 0 ? cleaned : ["General"];
+      try {
+        localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(categories));
+      } catch (e) {
+        // Ignore storage errors
+      }
+      if (!categories.includes(activeFilter) && activeFilter !== "all") {
+        activeFilter = "all";
+      }
+    }
+
+    function normalizeNote(item) {
+      const fallbackCategory = item && item.type === "calendar" ? "Schedule" : "General";
+      const category = String((item && item.category) || fallbackCategory).trim() || "General";
+      return {
+        id: item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        category,
+        title: item.title || "Voice Memo",
+        desc: item.desc || "",
+        dateText: item.dateText || "",
+        timeText: item.timeText || "",
+        placeText: item.placeText || "",
+        createdDateKey: item.createdDateKey || getTodayKey()
+      };
+    }
 
     function loadSavedNotes() {
       try {
         const raw = localStorage.getItem(STORAGE_NOTES_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.map(normalizeNote);
+        }
+        const legacyRaw = localStorage.getItem(LEGACY_NOTES_KEY);
+        if (legacyRaw) {
+          const legacyParsed = JSON.parse(legacyRaw);
+          if (Array.isArray(legacyParsed)) {
+            const migrated = legacyParsed.map(normalizeNote);
+            localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
       } catch (e) {
-        return [];
+        // Ignore storage errors
       }
+      return [];
     }
 
     function persistState() {
@@ -946,7 +1222,6 @@
     let timerInterval = null;
     let autoFlipTimer = null;
 
-    // MediaRecorder state
     let mediaRecorder = null;
     let audioChunks = [];
     let recordedMimeType = "audio/webm";
@@ -959,7 +1234,6 @@
     const mainRecBtn = document.getElementById("mainRecBtn");
     const mainRecText = document.getElementById("mainRecText");
     const recOutsideLabel = document.getElementById("recOutsideLabel");
-    const captureHint = document.getElementById("captureHint");
     const captureErrorBanner = document.getElementById("captureErrorBanner");
     const cancelWrap = document.getElementById("cancelWrap");
     const recTimer = document.getElementById("recTimer");
@@ -979,6 +1253,7 @@
     const backCalDate = document.getElementById("backCalDate");
     const backCalTime = document.getElementById("backCalTime");
     const backCalPlace = document.getElementById("backCalPlace");
+    const backCategorySelect = document.getElementById("backCategorySelect");
     const backCancelBtn = document.getElementById("backCancelBtn");
     const backPrimaryBtn = document.getElementById("backPrimaryBtn");
 
@@ -987,7 +1262,19 @@
     const cardList = document.getElementById("cardList");
     const bottomDock = document.getElementById("bottomDock");
     const voiceSource = document.getElementById("voiceSource");
-    const allTabBtn = document.getElementById("allTabBtn");
+
+    const keywordModal = document.getElementById("keywordModal");
+    const keywordAddForm = document.getElementById("keywordAddForm");
+    const keywordInput = document.getElementById("keywordInput");
+    const keywordChips = document.getElementById("keywordChips");
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function showCaptureError(msg) {
       captureErrorBanner.textContent = msg;
@@ -1012,6 +1299,13 @@
 
     function isAddedToday(item) {
       return item.createdDateKey === getTodayKey();
+    }
+
+    function hasScheduleInfo(item) {
+      const hasDate = item.dateText && item.dateText !== "00/00/0000";
+      const hasTime = item.timeText && item.timeText !== "00:00";
+      const hasPlace = item.placeText && item.placeText !== "TBD";
+      return Boolean(hasDate || hasTime || hasPlace);
     }
 
     function formatGoogleCalDate(dateObj) {
@@ -1093,7 +1387,6 @@
 
       mainRecBtn.classList.remove("recording");
       mainRecText.textContent = "REC";
-      captureHint.textContent = "Tap the button to start recording";
     }
 
     async function startMicrophoneRecording() {
@@ -1104,11 +1397,7 @@
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       audioChunks = [];
 
-      const candidates = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4"
-      ];
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
       recordedMimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
 
       mediaRecorder = recordedMimeType
@@ -1190,7 +1479,8 @@
           audioBase64,
           mimeType,
           nowIso,
-          tz
+          tz,
+          categories
         })
       });
 
@@ -1199,13 +1489,14 @@
         throw new Error(data.error || `Proxy error (${res.status})`);
       }
 
+      const category = String(data.category || categories[0] || "General").trim();
       return {
-        type: data.type === "calendar" ? "calendar" : "text",
+        category,
         title: data.title || "Voice Memo",
         desc: data.desc || "",
-        dateText: data.dateText || "00/00/0000",
-        timeText: data.timeText || "00:00",
-        placeText: data.placeText || "TBD"
+        dateText: data.dateText || "",
+        timeText: data.timeText || "",
+        placeText: data.placeText || ""
       };
     }
 
@@ -1233,7 +1524,6 @@
 
       mainRecBtn.classList.add("recording");
       mainRecText.textContent = "";
-      captureHint.textContent = "Tap the circle again to stop and analyze";
 
       clearInterval(timerInterval);
       timerInterval = setInterval(() => {
@@ -1242,27 +1532,34 @@
       }, 1000);
     }
 
+    function populateCategorySelect(selectEl, selectedCategory) {
+      const options = categories.includes(selectedCategory)
+        ? categories
+        : [selectedCategory, ...categories];
+      selectEl.innerHTML = options
+        .map((cat) => `<option value="${escapeHtml(cat)}"${cat === selectedCategory ? " selected" : ""}>${escapeHtml(cat)}</option>`)
+        .join("");
+    }
+
     function renderSingleBackCard(sample) {
+      applyBadgeStyle(backBadge, sample.category);
       backTitle.textContent = sample.title;
       backDesc.textContent = sample.desc;
+      populateCategorySelect(backCategorySelect, sample.category);
 
-      if (sample.type === "calendar") {
-        backBadge.className = "badge calendar";
-        backBadge.textContent = "CALENDAR · EVENT";
-        backActionHint.textContent = "✨ Event Ready";
+      if (hasScheduleInfo(sample)) {
+        backActionHint.textContent = "✨ Schedule Detected";
         backCalendarMeta.classList.remove("hidden");
         backCalDate.textContent = `Date - ${sample.dateText || "00/00/0000"}`;
         backCalTime.textContent = `Time - ${sample.timeText || "00:00"}`;
         backCalPlace.textContent = `Location - ${sample.placeText || "TBD"}`;
-        backPrimaryBtn.textContent = "Add Event";
-        backPrimaryBtn.classList.remove("text-save");
+        backPrimaryBtn.textContent = "Save & Add Event";
+        backPrimaryBtn.classList.add("has-schedule");
       } else {
-        backBadge.className = "badge text";
-        backBadge.textContent = "TEXT · NOTE";
-        backActionHint.textContent = "✨ Summarized";
+        backActionHint.textContent = "✨ Tagged";
         backCalendarMeta.classList.add("hidden");
-        backPrimaryBtn.textContent = "Save Text";
-        backPrimaryBtn.classList.add("text-save");
+        backPrimaryBtn.textContent = "Save Note";
+        backPrimaryBtn.classList.remove("has-schedule");
       }
     }
 
@@ -1278,7 +1575,7 @@
       clearTimeout(autoFlipTimer);
       flipCardInner.classList.add("is-flipped");
       flipBackFace.classList.remove("hidden-face");
-      flipPill.textContent = pendingSample && pendingSample.type === "calendar" ? "Event Detected" : "Text Detected";
+      flipPill.textContent = pendingSample ? pendingSample.category : "Tagged";
       flipHeaderTitle.textContent = "Review Extracted Note";
 
       setTimeout(() => {
@@ -1313,11 +1610,8 @@
         const extracted = await analyzeViaProxy(recorded.blob, recorded.cleanMimeType);
         pendingSample = extracted;
 
-        const detectedLabel = pendingSample.type === "calendar"
-          ? "1 calendar event extracted"
-          : "1 text summary extracted";
         document.getElementById("completeDuration").innerHTML =
-          `Duration ${pendingDuration}<br />${detectedLabel}`;
+          `Duration ${pendingDuration}<br />Tagged as ${escapeHtml(pendingSample.category)}`;
 
         hideAllViews();
         resetFlipCardState(pendingSample);
@@ -1325,7 +1619,7 @@
 
         autoFlipTimer = setTimeout(() => {
           flipToSavedContent();
-        }, 900);
+        }, 400);
       } catch (err) {
         if (hasUsedApp || savedNotes.length > 0) {
           showResultView();
@@ -1347,11 +1641,40 @@
       }
     }
 
+    function renderTabs() {
+      const tabValues = ["all", ...categories];
+      tabsBar.innerHTML = tabValues
+        .map((val) => {
+          const count = val === "all"
+            ? savedNotes.length
+            : savedNotes.filter((n) => n.category === val).length;
+          const label = val === "all" ? `All (${count})` : `${escapeHtml(val)} (${count})`;
+          const activeClass = activeFilter === val ? "active" : "";
+          return `<button type="button" class="tab-btn ${activeClass}" data-filter="${escapeHtml(val)}">${label}</button>`;
+        })
+        .join("");
+
+      tabsBar.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          renderTabs();
+          renderSavedList(activeFilter);
+        });
+      });
+    }
+
     function deleteNoteById(noteId) {
       savedNotes = savedNotes.filter((n) => n.id !== noteId);
       persistState();
       voiceSource.textContent = `Saved Notes (${savedNotes.length}) · ${pendingDuration}`;
-      allTabBtn.textContent = `All (${savedNotes.length})`;
+      renderTabs();
+      renderSavedList(activeFilter);
+    }
+
+    function updateNoteCategory(noteId, nextCategory) {
+      savedNotes = savedNotes.map((n) => (n.id === noteId ? { ...n, category: nextCategory } : n));
+      persistState();
+      renderTabs();
       renderSavedList(activeFilter);
     }
 
@@ -1362,6 +1685,7 @@
       let moved = false;
 
       const onPointerDown = (e) => {
+        if (e.target.closest("select, a, button")) return;
         if (e.button !== undefined && e.button !== 0) return;
         isPointerDown = true;
         moved = false;
@@ -1427,12 +1751,12 @@
     function renderSavedList(filter = activeFilter) {
       activeFilter = filter;
       cardList.innerHTML = "";
-      const filtered = savedNotes.filter((item) => activeFilter === "all" || item.type === activeFilter);
+      const filtered = savedNotes.filter((item) => activeFilter === "all" || item.category === activeFilter);
 
       if (filtered.length === 0) {
         const emptyBox = document.createElement("div");
         emptyBox.className = "empty-list-box";
-        emptyBox.textContent = "No notes to show. Tap REC below to record a new memo.";
+        emptyBox.innerHTML = "No notes to show.<br />Tap REC below to record a new memo.";
         cardList.appendChild(emptyBox);
         return;
       }
@@ -1441,6 +1765,25 @@
         const statusBadgeHtml = isAddedToday(item)
           ? `<span class="new-badge">New</span>`
           : `<span class="saved-label">Saved</span>`;
+
+        const palette = getCategoryPalette(item.category);
+        const scheduleHtml = hasScheduleInfo(item)
+          ? `
+            <div class="calendar-details">
+              <div>Date - ${escapeHtml(item.dateText || "00/00/0000")}</div>
+              <div>Time - ${escapeHtml(item.timeText || "00:00")}</div>
+              <div>Location - ${escapeHtml(item.placeText || "TBD")}</div>
+            </div>
+          `
+          : "";
+
+        const gcalBtnHtml = hasScheduleInfo(item)
+          ? `<a class="gcal-link-btn" href="${escapeHtml(buildGoogleCalendarUrl(item))}" target="_blank" rel="noopener noreferrer">+ GCal</a>`
+          : "";
+
+        const selectOptions = (categories.includes(item.category) ? categories : [item.category, ...categories])
+          .map((cat) => `<option value="${escapeHtml(cat)}"${cat === item.category ? " selected" : ""}>${escapeHtml(cat)}</option>`)
+          .join("");
 
         const swipeItem = document.createElement("div");
         swipeItem.className = "swipe-item";
@@ -1456,32 +1799,25 @@
 
         const cardEl = document.createElement("div");
         cardEl.className = "card";
-        cardEl.dataset.type = item.type;
+        cardEl.innerHTML = `
+          <div class="card-top">
+            <span class="badge" style="background:${palette.bg};color:${palette.color};">${escapeHtml(item.category)}</span>
+            ${statusBadgeHtml}
+          </div>
+          <h2 class="card-title">${escapeHtml(item.title)}</h2>
+          <p class="card-desc">${escapeHtml(item.desc)}</p>
+          ${scheduleHtml}
+          <div class="card-actions-row">
+            <select class="card-cat-select" aria-label="Change keyword">${selectOptions}</select>
+            ${gcalBtnHtml}
+          </div>
+        `;
 
-        if (item.type === "calendar") {
-          cardEl.innerHTML = `
-            <div class="card-top">
-              <span class="badge calendar">CALENDAR · EVENT</span>
-              ${statusBadgeHtml}
-            </div>
-            <h2 class="card-title">${item.title}</h2>
-            <p class="card-desc">${item.desc}</p>
-            <div class="calendar-details">
-              <div>Date - ${item.dateText || "00/00/0000"}</div>
-              <div>Time - ${item.timeText || "00:00"}</div>
-              <div>Location - ${item.placeText || "TBD"}</div>
-            </div>
-          `;
-        } else {
-          cardEl.innerHTML = `
-            <div class="card-top">
-              <span class="badge text">TEXT · SUMMARY</span>
-              ${statusBadgeHtml}
-            </div>
-            <h2 class="card-title">${item.title}</h2>
-            <p class="card-desc">${item.desc}</p>
-          `;
-        }
+        const selectEl = cardEl.querySelector(".card-cat-select");
+        selectEl.addEventListener("change", (e) => {
+          e.stopPropagation();
+          updateNoteCategory(item.id, e.target.value);
+        });
 
         swipeItem.appendChild(deleteBtn);
         swipeItem.appendChild(cardEl);
@@ -1493,13 +1829,12 @@
 
     function showResultView() {
       hideAllViews();
-      activeFilter = "all";
+      if (!categories.includes(activeFilter) && activeFilter !== "all") {
+        activeFilter = "all";
+      }
       voiceSource.textContent = `Saved Notes (${savedNotes.length}) · ${pendingDuration}`;
-      allTabBtn.textContent = `All (${savedNotes.length})`;
-
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      allTabBtn.classList.add("active");
-      renderSavedList("all");
+      renderTabs();
+      renderSavedList(activeFilter);
 
       mainHeader.classList.remove("hidden");
       tabsBar.classList.remove("hidden");
@@ -1507,12 +1842,56 @@
       bottomDock.classList.remove("hidden");
     }
 
+    function renderKeywordModalChips() {
+      keywordChips.innerHTML = categories
+        .map((cat) => {
+          const palette = getCategoryPalette(cat);
+          return `
+            <span class="keyword-chip" style="background:${palette.bg};color:${palette.color};">
+              <span>${escapeHtml(cat)}</span>
+              <button type="button" class="keyword-remove-btn" data-cat="${escapeHtml(cat)}" aria-label="Remove ${escapeHtml(cat)}">×</button>
+            </span>
+          `;
+        })
+        .join("");
+
+      keywordChips.querySelectorAll(".keyword-remove-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.cat;
+          saveCategories(categories.filter((c) => c !== target));
+          renderKeywordModalChips();
+          if (!mainHeader.classList.contains("hidden")) {
+            renderTabs();
+            renderSavedList(activeFilter);
+          }
+        });
+      });
+    }
+
+    function openKeywordModal() {
+      renderKeywordModalChips();
+      keywordModal.classList.remove("hidden");
+      keywordInput.focus();
+    }
+
+    function closeKeywordModal() {
+      keywordModal.classList.add("hidden");
+      keywordInput.value = "";
+    }
+
+    backCategorySelect.addEventListener("change", () => {
+      if (!pendingSample) return;
+      pendingSample.category = backCategorySelect.value;
+      applyBadgeStyle(backBadge, pendingSample.category);
+    });
+
     document.getElementById("flipFrontCard").addEventListener("click", flipToSavedContent);
 
     backPrimaryBtn.addEventListener("click", () => {
       if (!pendingSample) return;
+      pendingSample.category = backCategorySelect.value || pendingSample.category;
 
-      if (pendingSample.type === "calendar") {
+      if (hasScheduleInfo(pendingSample)) {
         const gcalUrl = buildGoogleCalendarUrl(pendingSample);
         window.open(gcalUrl, "_blank", "noopener,noreferrer");
       }
@@ -1528,7 +1907,6 @@
       showResultView();
     });
 
-    // Always return to list screen when clicking Cancel on the back card
     backCancelBtn.addEventListener("click", () => {
       pendingSample = null;
       hasUsedApp = true;
@@ -1554,13 +1932,24 @@
     document.getElementById("dockRecBtn").addEventListener("click", enterRecordingMode);
     document.getElementById("cancelRecBtn").addEventListener("click", cancelRecording);
     document.getElementById("resetBtn").addEventListener("click", () => showEmptyView(true));
+    document.getElementById("openKeywordsBtn").addEventListener("click", openKeywordModal);
+    document.getElementById("closeKeywordModalBtn").addEventListener("click", closeKeywordModal);
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderSavedList(btn.dataset.filter);
-      });
+    keywordModal.addEventListener("click", (e) => {
+      if (e.target === keywordModal) closeKeywordModal();
+    });
+
+    keywordAddForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const value = keywordInput.value.trim();
+      if (!value) return;
+      saveCategories([...categories, value]);
+      keywordInput.value = "";
+      renderKeywordModalChips();
+      if (!mainHeader.classList.contains("hidden")) {
+        renderTabs();
+        renderSavedList(activeFilter);
+      }
     });
 
     if (hasUsedApp || savedNotes.length > 0) {
